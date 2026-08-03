@@ -1,6 +1,10 @@
 //! Compression algorithms
 
-use miniz_oxide::{deflate::compress_to_vec, inflate::decompress_to_vec};
+use std::io::{Read, Write};
+
+use flate2::read::DeflateDecoder;
+use flate2::write::DeflateEncoder;
+use flate2::Compression;
 
 use crate::decode::Error;
 
@@ -29,12 +33,9 @@ pub(crate) fn decompress(inp: &[u8]) -> Result<Vec<u8>, Error> {
         return Err(Error::PresetDict);
     }
 
-    let out = match decompress_to_vec(&inp[2..(inp.len() - 4)]) {
-        Ok(rtn) => rtn,
-        Err(e) => {
-            return Err(Error::Inflate(e.status));
-        }
-    };
+    let mut decoder = DeflateDecoder::new(&inp[2..(inp.len() - 4)]);
+    let mut out = Vec::new();
+    decoder.read_to_end(&mut out).map_err(|_| Error::Inflate)?;
 
     let adler32_val = u32::from_be_bytes([
         inp[inp.len() - 4],
@@ -52,8 +53,6 @@ pub(crate) fn decompress(inp: &[u8]) -> Result<Vec<u8>, Error> {
 
 // FIXME: Streaming API
 pub(crate) fn compress(outv: &mut Vec<u8>, inp: &[u8], level: u8) {
-    /*initially, *out must be NULL and outsize 0, if you just give some random *out
-    that's pointing to a non allocated buffer, this'll crash*/
     /* zlib data: 1 byte CMF (cm+cinfo), 1 byte FLG, deflate data, 4 byte
      * adler32_val checksum of the Decompressed data */
     let cmf = 120;
@@ -64,12 +63,16 @@ pub(crate) fn compress(outv: &mut Vec<u8>, inp: &[u8], level: u8) {
     let mut cmfflg = 256 * cmf + fdict * 32 + flevel * 64;
     let fcheck = 31 - cmfflg % 31;
     cmfflg += fcheck;
-    /* Vec<u8>-controlled version of the output buffer, for dynamic array */
     outv.push((cmfflg >> 8) as u8);
     outv.push((cmfflg & 255) as u8);
-    let deflated = compress_to_vec(inp, level);
-    let adler32_val = adler32(inp);
+
+    // zlib-rs (via flate2) accepts levels 0..=9; png_pong historically allowed 10.
+    let level = level.min(9);
+    let mut encoder = DeflateEncoder::new(Vec::new(), Compression::new(level as u32));
+    encoder.write_all(inp).expect("deflate write");
+    let deflated = encoder.finish().expect("deflate finish");
     outv.extend_from_slice(&deflated);
+    let adler32_val = adler32(inp);
     outv.extend(adler32_val.to_be_bytes().iter());
 }
 

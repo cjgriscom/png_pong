@@ -28,7 +28,7 @@ pub enum Error {
     /// Adler checksum not correct, data must be corrupted
     AdlerChecksum,
     /// Inflate algorithm failure
-    Inflate(miniz_oxide::inflate::TINFLStatus),
+    Inflate,
     /// ZLib compression includes preset dictionary, which is not allowed
     /// according to the PNG specification
     PresetDict,
@@ -93,7 +93,7 @@ impl std::fmt::Display for Error {
             BackgroundSize(_) => write!(f, "Background color type mismatch with image color type"),
             InvalidSignature => write!(f, "Not a PNG file"),
             AdlerChecksum => write!(f, "Adler checksum not correct, data must be corrupted"),
-            Inflate(e) => write!(f, "Inflate: {:?}", e),
+            Inflate => write!(f, "Inflate failed"),
             PresetDict => write!(f, "ZLib compression using preset dictionary, PNG doesn't allow"),
             CompressionMethod => write!(f, "Invalid compression method in zlib header"),
             ZlibHeader => write!(f, "Invalid FCHECK in zlib header"),

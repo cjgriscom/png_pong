@@ -1,3 +1,12 @@
+# PNG Pong
+#
+# Copyright © 2019-2021 Jeron Aldaron Lau
+# 
+# Licensed under the Apache License, Version 2.0, <LICENSE-APACHE or
+# https://apache.org/licenses/LICENSE-2.0>, or the Zlib License, <LICENSE-ZLIB
+# or http://opensource.org/licenses/Zlib>, at your option. This file may not be
+# copied, modified, or distributed except according to those terms.
+
 [package]
 name = "png_pong"
 version = "0.9.0"
@@ -12,7 +21,7 @@ include = ["Cargo.toml", "README.md", "LICENSE-ZLIB", "LICENSE-APACHE", "src/*",
 categories = ["multimedia::encoding", "multimedia::images"]
 keywords = ["png", "encoder", "decoder", "apng", "image"]
 readme = "README.md"
-edition = "2021"
+edition = "2018"
 
 [badges]
 travis-ci = { repository = "AldaronLau/png_pong" }
@@ -23,12 +32,16 @@ maintenance = { status = "actively-developed" }
 [dependencies.pix]
 version = "0.13"
 
+[dependencies.flate2]
+version = "1.1"
+default-features = false
+features = ["zlib-rs"]
+
+# Adler-32 for zlib trailer (encode) / verify (decode). Unconditional so aarch64
+# works too (replaces the old libdeflate-sys-only aarch64 dep that wasn't used).
 [dependencies.simd-adler32]
 version = "0.3"
-
-[dependencies.miniz_oxide]
-version = "0.7"
-features = ["simd"]
+features = ["std"]
 
 [build-dependencies]
 
